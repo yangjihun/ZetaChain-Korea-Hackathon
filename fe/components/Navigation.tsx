@@ -2,26 +2,28 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/router'
-import { Wallet, BarChart3, FileText, Settings, LogOut } from 'lucide-react'
+import { BarChart3, FileText, LogOut, Zap, Activity } from 'lucide-react'
 
 interface NavigationProps {
   address: string | undefined
   onDisconnect: () => void
+  currentView: 'allocation' | 'dashboard' | 'realtime' | 'transactions'
+  onViewChange: (view: 'allocation' | 'dashboard' | 'realtime' | 'transactions') => void
 }
 
-export default function Navigation({ address, onDisconnect }: NavigationProps) {
+export default function Navigation({ address, onDisconnect, currentView, onViewChange }: NavigationProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const [activePage, setActivePage] = useState('dashboard')
 
   const navItems = [
-    { id: 'dashboard', label: '대시보드', icon: BarChart3, href: '/' },
-    { id: 'orders', label: '주문 관리', icon: FileText, href: '/orders' },
-    { id: 'history', label: '거래 기록', icon: FileText, href: '/history' },
+    { id: 'allocation', label: '리스크 관리', icon: Zap, action: () => onViewChange('allocation') },
+    { id: 'realtime', label: '실시간 데이터', icon: Activity, action: () => onViewChange('realtime') },
+    { id: 'transactions', label: '거래 기록', icon: FileText, action: () => onViewChange('transactions') },
   ]
 
-  const handlePageChange = (pageId: string) => {
-    setActivePage(pageId)
+  const handlePageChange = (item: any) => {
+    if (item.action) {
+      item.action()
+    }
     setIsMobileMenuOpen(false)
   }
 
@@ -32,28 +34,26 @@ export default function Navigation({ address, onDisconnect }: NavigationProps) {
           {/* 로고 및 메인 네비게이션 */}
           <div className="flex items-center">
             <div className="flex-shrink-0 flex items-center">
-              <Wallet className="h-8 w-8 text-blue-600" />
               <span className="ml-2 text-xl font-bold text-gray-900">
-                Auto-Hedge
+                ZeMoVaR
               </span>
             </div>
             
             {/* 데스크톱 네비게이션 */}
             <div className="hidden md:ml-6 md:flex md:space-x-8">
               {navItems.map((item) => (
-                <Link
+                <button
                   key={item.id}
-                  href={item.href}
-                  onClick={() => handlePageChange(item.id)}
+                  onClick={() => handlePageChange(item)}
                   className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
-                    activePage === item.id
-                      ? 'border-blue-500 text-gray-900'
+                    currentView === item.id
+                      ? 'border-purple-500 text-gray-900'
                       : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                   }`}
                 >
                   <item.icon className="h-4 w-4 mr-2" />
                   {item.label}
-                </Link>
+                </button>
               ))}
             </div>
           </div>
@@ -96,13 +96,12 @@ export default function Navigation({ address, onDisconnect }: NavigationProps) {
         <div className="md:hidden">
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-white border-t border-gray-200">
             {navItems.map((item) => (
-              <Link
+              <button
                 key={item.id}
-                href={item.href}
-                onClick={() => handlePageChange(item.id)}
-                className={`block px-3 py-2 rounded-md text-base font-medium ${
-                  activePage === item.id
-                    ? 'bg-blue-50 text-blue-700 border-l-4 border-blue-500'
+                onClick={() => handlePageChange(item)}
+                className={`block w-full text-left px-3 py-2 rounded-md text-base font-medium ${
+                  currentView === item.id
+                    ? 'bg-purple-50 text-purple-700 border-l-4 border-purple-500'
                     : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                 }`}
               >
@@ -110,7 +109,7 @@ export default function Navigation({ address, onDisconnect }: NavigationProps) {
                   <item.icon className="h-5 w-5 mr-3" />
                   {item.label}
                 </div>
-              </Link>
+              </button>
             ))}
             <div className="px-3 py-2 text-sm text-gray-500">
               지갑: {address?.slice(0, 6)}...{address?.slice(-4)}

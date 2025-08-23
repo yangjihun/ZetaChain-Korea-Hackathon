@@ -1,324 +1,304 @@
 'use client'
 
-import { useState } from 'react'
-import { ExternalLink, FileText, Coins, TrendingUp, TrendingDown } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { RefreshCw, ExternalLink, Clock, ArrowUpRight, ArrowDownLeft, AlertTriangle } from 'lucide-react'
+import { apiClient } from '../utils/api'
 
 interface Transaction {
-  id: string
-  type: 'swap' | 'hedge' | 'rebalance'
-  fromToken: string
-  toToken: string
-  fromAmount: string
-  toAmount: string
-  price: string
-  timestamp: string
-  status: 'completed' | 'failed' | 'pending'
-  gasFee: string
-  nftReceipt?: string
-  strategy: string
+  hash: string
+  from: string
+  to: string
+  value: number | string
+  block_number: string | number
+  timestamp: number
+  type: 'in' | 'out'
+  network: string
+  status: string
 }
 
-export default function TransactionHistory() {
-  const [transactions, setTransactions] = useState<Transaction[]>([
-    {
-      id: '1',
-      type: 'swap',
-      fromToken: 'ETH',
-      toToken: 'USDC',
-      fromAmount: '0.5',
-      toAmount: '1000',
-      price: '2000',
-      timestamp: '2024-01-15 14:30:00',
-      status: 'completed',
-      gasFee: '0.002',
-      nftReceipt: 'ipfs://QmX...abc123',
-      strategy: '자동 헤징'
-    },
-    {
-      id: '2',
-      type: 'hedge',
-      fromToken: 'WBTC',
-      toToken: 'USDC',
-      fromAmount: '0.01',
-      toAmount: '300',
-      timestamp: '2024-01-14 16:45:00',
-      status: 'completed',
-      gasFee: '0.0015',
-      nftReceipt: 'ipfs://QmY...def456',
-      strategy: '리스크 관리'
-    },
-    {
-      id: '3',
-      type: 'rebalance',
-      fromToken: 'LINK',
-      toToken: 'ETH',
-      fromAmount: '50',
-      toAmount: '0.25',
-      timestamp: '2024-01-13 11:20:00',
-      status: 'completed',
-      gasFee: '0.003',
-      nftReceipt: 'ipfs://QmZ...ghi789',
-      strategy: '포트폴리오 리밸런싱'
-    },
-    {
-      id: '4',
-      type: 'swap',
-      fromToken: 'USDC',
-      toToken: 'ETH',
-      fromAmount: '500',
-      toAmount: '0.25',
-      timestamp: '2024-01-12 09:15:00',
-      status: 'failed',
-      gasFee: '0.001',
-      strategy: 'DCA'
-    }
-  ])
+interface TransactionHistoryProps {
+  walletAddress: string
+}
 
-  const [filterType, setFilterType] = useState<string>('all')
-  const [filterStatus, setFilterStatus] = useState<string>('all')
+export default function TransactionHistory({ walletAddress }: TransactionHistoryProps) {
+  const [transactions, setTransactions] = useState<Transaction[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [lastUpdate, setLastUpdate] = useState<Date>(new Date())
 
-  const getTypeIcon = (type: Transaction['type']) => {
-    switch (type) {
-      case 'swap':
-        return <Coins className="h-5 w-5 text-blue-500" />
-      case 'hedge':
-        return <TrendingUp className="h-5 w-5 text-green-500" />
-      case 'rebalance':
-        return <TrendingDown className="h-5 w-5 text-purple-500" />
-      default:
-        return <Coins className="h-5 w-5 text-gray-500" />
+  const loadTransactions = async () => {
+    if (!walletAddress) return
+    
+    try {
+      setLoading(true)
+      setError(null)
+      
+      const txData = await apiClient.getRecentTransactions(walletAddress, 50)
+      setTransactions(txData)
+      setLastUpdate(new Date())
+      
+    } catch (err: any) {
+      setError(err.message || '트랜잭션 로딩 실패')
+      console.error('Transaction loading failed:', err)
+    } finally {
+      setLoading(false)
     }
   }
 
-  const getTypeText = (type: Transaction['type']) => {
-    switch (type) {
-      case 'swap':
-        return '스왑'
-      case 'hedge':
-        return '헤징'
-      case 'rebalance':
-        return '리밸런싱'
+  useEffect(() => {
+    if (walletAddress) {
+      loadTransactions()
+    }
+  }, [walletAddress])
+
+  const formatAddress = (address: string) => {
+    if (!address) return 'Unknown'
+    return `${address.slice(0, 6)}...${address.slice(-4)}`
+  }
+
+  const formatValue = (value: number | string) => {
+    const numValue = typeof value === 'string' ? parseFloat(value) : value
+    if (isNaN(numValue)) return '0'
+    
+    if (numValue < 0.001) return numValue.toFixed(6)
+    if (numValue < 1) return numValue.toFixed(4)
+    if (numValue < 1000) return numValue.toFixed(2)
+    return numValue.toFixed(2)
+  }
+
+  const formatTimestamp = (timestamp: number) => {
+    const date = new Date(timestamp * 1000)
+    const now = new Date()
+    const diffMs = now.getTime() - date.getTime()
+    const diffMins = Math.floor(diffMs / 60000)
+    const diffHours = Math.floor(diffMs / 3600000)
+    const diffDays = Math.floor(diffMs / 86400000)
+
+    if (diffMins < 1) return '방금 전'
+    if (diffMins < 60) return `${diffMins}분 전`
+    if (diffHours < 24) return `${diffHours}시간 전`
+    if (diffDays < 7) return `${diffDays}일 전`
+    return date.toLocaleDateString()
+  }
+
+  const getNetworkColor = (network: string) => {
+    switch (network.toLowerCase()) {
+      case 'zetachain':
+        return 'bg-purple-100 text-purple-800 border-purple-200'
+      case 'ethereum':
+        return 'bg-blue-100 text-blue-800 border-blue-200'
       default:
-        return '알 수 없음'
+        return 'bg-gray-100 text-gray-800 border-gray-200'
     }
   }
 
-  const getStatusColor = (status: Transaction['status']) => {
-    switch (status) {
-      case 'completed':
-        return 'bg-green-100 text-green-800'
-      case 'failed':
-        return 'bg-red-100 text-red-800'
+  const getStatusColor = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'confirmed':
+        return 'bg-green-100 text-green-800 border-green-200'
       case 'pending':
-        return 'bg-yellow-100 text-yellow-800'
-      default:
-        return 'bg-gray-100 text-gray-800'
-    }
-  }
-
-  const getStatusText = (status: Transaction['status']) => {
-    switch (status) {
-      case 'completed':
-        return '완료'
+        return 'bg-yellow-100 text-yellow-800 border-yellow-200'
       case 'failed':
-        return '실패'
-      case 'pending':
-        return '처리 중'
+        return 'bg-red-100 text-red-800 border-red-200'
       default:
-        return '알 수 없음'
+        return 'bg-gray-100 text-gray-800 border-gray-200'
     }
   }
 
-  const filteredTransactions = transactions.filter(transaction => {
-    if (filterType !== 'all' && transaction.type !== filterType) return false
-    if (filterStatus !== 'all' && transaction.status !== filterStatus) return false
-    return true
-  })
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString)
-    return date.toLocaleString('ko-KR')
-  }
-
-  const openNFTReceipt = (nftReceipt: string) => {
-    // In a real app, this would open the NFT receipt
-    window.open(`https://ipfs.io/ipfs/${nftReceipt.split('ipfs://')[1]}`, '_blank')
+  if (!walletAddress) {
+    return (
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <div className="text-center py-8">
+          <AlertTriangle className="h-8 w-8 mx-auto text-yellow-400 mb-2" />
+          <p className="text-gray-600">지갑을 연결해주세요</p>
+        </div>
+      </div>
+    )
   }
 
   return (
     <div className="space-y-6">
-      {/* 필터 */}
+      {/* 헤더 */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <h3 className="text-lg font-medium text-gray-900 mb-4">필터</h3>
-        <div className="flex flex-wrap gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">거래 유형</label>
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">모든 유형</option>
-              <option value="swap">스왑</option>
-              <option value="hedge">헤징</option>
-              <option value="rebalance">리밸런싱</option>
-            </select>
-          </div>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-semibold text-gray-900 flex items-center">
+            <Clock className="h-5 w-5 mr-2 text-blue-600" />
+            거래 기록
+          </h2>
           
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">상태</label>
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          <div className="flex items-center space-x-4">
+            <div className="text-sm text-gray-600">
+              지갑: {formatAddress(walletAddress)}
+            </div>
+            
+            <button
+              onClick={loadTransactions}
+              disabled={loading}
+              className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <option value="all">모든 상태</option>
-              <option value="completed">완료</option>
-              <option value="failed">실패</option>
-              <option value="pending">처리 중</option>
-            </select>
+              <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+              {loading ? '로딩 중...' : '새로고침'}
+            </button>
           </div>
+        </div>
+
+        <div className="text-xs text-gray-500">
+          마지막 업데이트: {lastUpdate.toLocaleTimeString()}
         </div>
       </div>
 
-      {/* 거래 목록 */}
+      {/* 트랜잭션 목록 */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <h3 className="text-lg font-medium text-gray-900 mb-6">거래 내역</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+          최근 트랜잭션 ({transactions.length}개)
+        </h3>
         
-        {filteredTransactions.length === 0 ? (
+        {loading ? (
           <div className="text-center py-8">
-            <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <p className="text-gray-500">해당 조건의 거래 내역이 없습니다.</p>
+            <RefreshCw className="h-8 w-8 animate-spin mx-auto text-gray-400 mb-2" />
+            <p className="text-gray-600">트랜잭션 로딩 중...</p>
+          </div>
+        ) : error ? (
+          <div className="text-center py-8">
+            <AlertTriangle className="h-8 w-8 mx-auto text-red-400 mb-2" />
+            <p className="text-red-600">{error}</p>
+            <button 
+              onClick={loadTransactions}
+              className="mt-2 px-4 py-2 bg-red-100 text-red-700 rounded-lg text-sm hover:bg-red-200"
+            >
+              다시 시도
+            </button>
+          </div>
+        ) : transactions.length === 0 ? (
+          <div className="text-center py-8">
+            <Clock className="h-8 w-8 mx-auto text-gray-400 mb-2" />
+            <p className="text-gray-600">아직 트랜잭션이 없습니다</p>
+            <p className="text-sm text-gray-500">첫 거래를 시작해보세요!</p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {filteredTransactions.map((transaction) => (
-              <div
-                key={transaction.id}
-                className="border border-gray-200 rounded-lg p-4 hover:border-gray-300 transition-colors duration-200"
+          <div className="space-y-3">
+            {transactions.map((tx, index) => (
+              <div 
+                key={`${tx.hash}-${index}`}
+                className="p-4 rounded-lg border border-gray-200 hover:shadow-md transition-shadow"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-4">
-                    {getTypeIcon(transaction.type)}
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center space-x-3">
+                    <div className={`p-2 rounded-full ${
+                      tx.type === 'in' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'
+                    }`}>
+                      {tx.type === 'in' ? (
+                        <ArrowDownLeft className="h-4 w-4" />
+                      ) : (
+                        <ArrowUpRight className="h-4 w-4" />
+                      )}
+                    </div>
+                    
                     <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="text-sm font-medium text-gray-900">
-                          {getTypeText(transaction.type)}
-                        </span>
-                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(transaction.status)}`}>
-                          {getStatusText(transaction.status)}
-                        </span>
+                      <div className="font-medium text-gray-900">
+                        {tx.type === 'in' ? '입금' : '출금'}
                       </div>
-                      <p className="text-sm text-gray-600">{transaction.strategy}</p>
+                      <div className="text-sm text-gray-500">
+                        {formatTimestamp(tx.timestamp)}
+                      </div>
                     </div>
                   </div>
                   
                   <div className="text-right">
-                    <p className="text-sm text-gray-500">{formatDate(transaction.timestamp)}</p>
-                    <p className="text-xs text-gray-400">가스비: {transaction.gasFee} ETH</p>
-                  </div>
-                </div>
-                
-                <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="bg-gray-50 rounded-lg p-3">
-                    <p className="text-xs text-gray-500 mb-1">From</p>
-                    <p className="text-sm font-medium text-gray-900">
-                      {transaction.fromAmount} {transaction.fromToken}
-                    </p>
-                  </div>
-                  
-                  <div className="bg-gray-50 rounded-lg p-3">
-                    <p className="text-xs text-gray-500 mb-1">To</p>
-                    <p className="text-sm font-medium text-gray-900">
-                      {transaction.toAmount} {transaction.toToken}
-                    </p>
-                  </div>
-                  
-                  <div className="bg-gray-50 rounded-lg p-3">
-                    <p className="text-xs text-gray-500 mb-1">가격</p>
-                    <p className="text-sm font-medium text-gray-900">
-                      ${transaction.price || 'N/A'}
-                    </p>
-                  </div>
-                </div>
-                
-                {transaction.nftReceipt && (
-                  <div className="mt-4 flex items-center justify-between bg-blue-50 border border-blue-200 rounded-lg p-3">
-                    <div className="flex items-center space-x-2">
-                      <FileText className="h-4 w-4 text-blue-600" />
-                      <span className="text-sm text-blue-900">NFT 영수증</span>
+                    <div className="font-bold text-gray-900">
+                      {formatValue(tx.value)} {tx.network === 'ZetaChain' ? 'ZETA' : 'ETH'}
                     </div>
-                    <button
-                      onClick={() => openNFTReceipt(transaction.nftReceipt!)}
-                      className="flex items-center space-x-2 text-blue-600 hover:text-blue-800 text-sm font-medium"
-                    >
-                      <span>보기</span>
-                      <ExternalLink className="h-4 w-4" />
+                    <div className="text-sm text-gray-500">
+                      블록 #{tx.block_number}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <span className="text-gray-600">From:</span>
+                    <div className="font-mono text-gray-900">
+                      {formatAddress(tx.from)}
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <span className="text-gray-600">To:</span>
+                    <div className="font-mono text-gray-900">
+                      {formatAddress(tx.to)}
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+                  <div className="flex items-center space-x-2">
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getNetworkColor(tx.network)}`}>
+                      {tx.network}
+                    </span>
+                    <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(tx.status)}`}>
+                      {tx.status === 'confirmed' ? '확인됨' : tx.status}
+                    </span>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <span className="text-xs text-gray-500 font-mono">
+                      {tx.hash.slice(0, 8)}...{tx.hash.slice(-6)}
+                    </span>
+                    <button className="text-blue-600 hover:text-blue-800">
+                      <ExternalLink className="h-3 w-3" />
                     </button>
                   </div>
-                )}
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
 
-      {/* 통계 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      {/* 통계 정보 */}
+      {transactions.length > 0 && (
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center">
-            <div className="p-2 bg-blue-100 rounded-lg">
-              <Coins className="h-6 w-6 text-blue-600" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-4">거래 통계</h3>
+          
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="bg-green-50 p-4 rounded-lg border border-green-200">
+              <div className="text-green-600 text-sm font-medium">총 입금</div>
+              <div className="text-lg font-bold text-green-700">
+                {formatValue(
+                  transactions
+                    .filter(tx => tx.type === 'in')
+                    .reduce((sum, tx) => sum + (typeof tx.value === 'string' ? parseFloat(tx.value) : tx.value), 0)
+                )}
+              </div>
             </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">총 거래 수</p>
-              <p className="text-2xl font-bold text-gray-900">{transactions.length}</p>
+            
+            <div className="bg-red-50 p-4 rounded-lg border border-red-200">
+              <div className="text-red-600 text-sm font-medium">총 출금</div>
+              <div className="text-lg font-bold text-red-700">
+                {formatValue(
+                  transactions
+                    .filter(tx => tx.type === 'out')
+                    .reduce((sum, tx) => sum + (typeof tx.value === 'string' ? parseFloat(tx.value) : tx.value), 0)
+                )}
+              </div>
+            </div>
+            
+            <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+              <div className="text-blue-600 text-sm font-medium">ZetaChain 거래</div>
+              <div className="text-lg font-bold text-blue-700">
+                {transactions.filter(tx => tx.network === 'ZetaChain').length}
+              </div>
+            </div>
+            
+            <div className="bg-purple-50 p-4 rounded-lg border border-purple-200">
+              <div className="text-purple-600 text-sm font-medium">이더리움 거래</div>
+              <div className="text-lg font-bold text-purple-700">
+                {transactions.filter(tx => tx.network === 'Ethereum').length}
+              </div>
             </div>
           </div>
         </div>
-        
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center">
-            <div className="p-2 bg-green-100 rounded-lg">
-              <TrendingUp className="h-6 w-6 text-green-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">성공률</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {Math.round((transactions.filter(t => t.status === 'completed').length / transactions.length) * 100)}%
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center">
-            <div className="p-2 bg-purple-100 rounded-lg">
-              <FileText className="h-6 w-6 text-purple-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">NFT 영수증</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {transactions.filter(t => t.nftReceipt).length}
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-          <div className="flex items-center">
-            <div className="p-2 bg-orange-100 rounded-lg">
-              <Coins className="h-6 w-6 text-orange-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">총 가스비</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {transactions.reduce((sum, t) => sum + parseFloat(t.gasFee), 0).toFixed(3)} ETH
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      )}
     </div>
   )
 }

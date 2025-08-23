@@ -21,7 +21,7 @@ export default function HistoryPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navigation address={address} onDisconnect={() => {}} />
+      <Navigation address={address} onDisconnect={() => {}} currentView="history" onViewChange={() => {}} />
       <main className="container mx-auto px-4 py-8">
         <div className="space-y-6">
           {/* 헤더 */}

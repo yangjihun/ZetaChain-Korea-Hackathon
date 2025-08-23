@@ -9,6 +9,7 @@ interface BalanceCardProps {
   value: string
   change: string
   isPositive: boolean
+  source?: string  // 데이터 소스 (Mock/Real/Demo)
 }
 
 export default function BalanceCard({ 
@@ -17,7 +18,8 @@ export default function BalanceCard({
   balance, 
   value, 
   change, 
-  isPositive 
+  isPositive,
+  source 
 }: BalanceCardProps) {
   return (
     <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 hover:border-gray-300 transition-colors duration-200">
@@ -52,6 +54,19 @@ export default function BalanceCard({
         <p className="text-sm text-gray-600">
           잔액: <span className="font-medium text-gray-900">{balance}</span>
         </p>
+        {source && (
+          <div className="mt-2">
+            <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
+              source.includes('Mock') 
+                ? 'bg-purple-100 text-purple-800' 
+                : source.includes('Real') 
+                ? 'bg-green-100 text-green-800'
+                : 'bg-gray-100 text-gray-800'
+            }`}>
+              {source}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )

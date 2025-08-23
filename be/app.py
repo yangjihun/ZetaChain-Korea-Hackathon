@@ -6,7 +6,7 @@ from routes.api import api
 
 load_dotenv()
 app = Flask(__name__)
-CORS(app, origins=["http://localhost:5173"])
+CORS(app, origins=["http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:3000"])
 
 # Blueprint 등록
 app.register_blueprint(api)
