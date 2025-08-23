@@ -71,23 +71,6 @@ pip install -r requirements.txt
 python app.py
 ```
 
-## 🔧 환경 설정
-
-### Frontend 환경변수
-`.env.local` 파일을 생성하고 다음을 추가하세요:
-```env
-NEXT_PUBLIC_API_URL=http://localhost:5000
-NEXT_PUBLIC_ZETACHAIN_RPC=https://zetachain-athens-evm.blockpi.network/v1/rpc/public
-```
-
-### Backend 환경변수
-`.env` 파일을 생성하고 다음을 추가하세요:
-```env
-FLASK_ENV=development
-PORT=5000
-ZETACHAIN_RPC=https://zetachain-athens-evm.blockpi.network/v1/rpc/public
-```
-
 ## 📱 사용법
 
 1. **지갑 연결**: MetaMask 등 Web3 지갑을 연결합니다
@@ -125,15 +108,8 @@ ZETACHAIN_RPC=https://zetachain-athens-evm.blockpi.network/v1/rpc/public
 
 이 프로젝트는 MIT 라이선스 하에 배포됩니다. 자세한 내용은 `LICENSE` 파일을 참조하세요.
 
-## 🙏 감사의 말
-
 - **ZetaChain** - 크로스체인 인프라 제공
-- **Korea Hackathon** - 개발 기회 제공
 - **Open Source Community** - 다양한 라이브러리와 도구
-
-## 📞 연락처
-
-프로젝트에 대한 문의사항이나 제안사항이 있으시면 이슈를 생성해 주세요.
 
 ---
 
